@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------
-// Edu 4 U AI — frontend logic (Gemini API Integrated)
+// EDU 4 U — frontend logic (Groq AI + Live Web Search Integrated)
 // ---------------------------------------------------------------
 
-const GEMINI_API_KEY = "AQ.Ab8RN6I2HZSfZHeNFfV_oXFhdkv0DEnE2tjf3V6FwgyHpro2qA";
+const GROQ_API_KEY = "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";
 
 const SESSION_ID = (() => {
   let id = localStorage.getItem("edu4u_session_id");
@@ -15,6 +15,7 @@ const SESSION_ID = (() => {
 
 const el = (id) => document.getElementById(id);
 
+const appLayout = el("appLayout");
 const messagesEl = el("messages");
 const composer = el("composer");
 const messageInput = el("messageInput");
@@ -24,14 +25,16 @@ const voiceLang = el("voiceLang");
 const composerStatus = el("composerStatus");
 const dropzone = el("dropzone");
 const fileInput = el("fileInput");
+const composerFileInput = el("composerFileInput");
 const fileListEl = el("fileList");
 const searchToggle = el("searchToggle");
 const resetBtn = el("resetBtn");
 const sidebar = el("sidebar");
 const sidebarToggle = el("sidebarToggle");
+const minimizeBtn = el("minimizeBtn");
 
 let uploadedFiles = [];
-let researchMode = false;
+let researchMode = true; // Default Google/Web Search ON
 
 // --- Helpers ---------------------------------------------------------------
 function escapeHtml(str) {
@@ -55,8 +58,13 @@ function scrollToBottom() {
 function addMessage(role, html, { thinking = false } = {}) {
   const wrap = document.createElement("div");
   wrap.className = `msg msg-${role}` + (thinking ? " thinking" : "");
+  
+  const avatarHtml = role === "user"
+    ? "U"
+    : `<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>`;
+
   wrap.innerHTML = `
-    <div class="avatar">${role === "user" ? "U" : "E"}</div>
+    <div class="avatar">${avatarHtml}</div>
     <div class="bubble">${html}</div>
   `;
   messagesEl.appendChild(wrap);
@@ -65,7 +73,34 @@ function addMessage(role, html, { thinking = false } = {}) {
 }
 
 // ---------------------------------------------------------------
-// API FETCH (Gemini AI কানেক্ট করা হয়েছে)
+// Live Web/Google Search Function
+// ---------------------------------------------------------------
+async function fetchLiveSearch(query) {
+  try {
+    const res = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&origin=*`);
+    const data = await res.json();
+    let searchResults = [];
+
+    if (data.AbstractText) {
+      searchResults.push(data.AbstractText);
+    }
+    
+    if (data.RelatedTopics && Array.isArray(data.RelatedTopics)) {
+      data.RelatedTopics.forEach((topic) => {
+        if (topic.Text && searchResults.length < 5) {
+          searchResults.push(topic.Text);
+        }
+      });
+    }
+
+    return searchResults.join("\n\n");
+  } catch (err) {
+    return "";
+  }
+}
+
+// ---------------------------------------------------------------
+// API FETCH (Groq Cloud AI + Google Search)
 // ---------------------------------------------------------------
 async function apiFetch(path, options = {}) {
   if (path === "/api/files") {
@@ -86,21 +121,37 @@ async function apiFetch(path, options = {}) {
   else if (path === "/api/session") {
     return { success: true };
   } 
-  // Gemini AI Integration
   else if (path === "/api/chat") {
     const body = JSON.parse(options.body);
     const userMsg = body.message;
     
     try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
-        method: 'POST',
+      let liveContext = "";
+      
+      // If research mode is ON, search Web/Google
+      if (body.use_search) {
+        liveContext = await fetchLiveSearch(userMsg);
+      }
+
+      let finalSystemPrompt = "তুমি EDU 4 U নামক একটি স্মার্ট পড়াশোনার সহযোগী। শিক্ষার্থীদের প্রশ্নের উত্তর স্পষ্ট, নির্ভুল ও সংক্ষেপে বাংলায় দেবে।";
+      let userPrompt = userMsg;
+
+      if (liveContext) {
+        userPrompt = `[লাইভ Google/Web সার্চ তথ্য]:\n${liveContext}\n\n[শিক্ষার্থীর প্রশ্ন]: ${userMsg}\nউপরের সার্চের তথ্য বিশ্লেষণ করে প্রশ্নের একদম সঠিক ও আপডেট উত্তর বাংলায় দাও।`;
+      }
+
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json'
+          "Authorization": `Bearer ${GROQ_API_KEY}`,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          contents: [{
-            parts: [{ text: userMsg }]
-          }]
+          model: "llama-3.3-70b-versatile",
+          messages: [
+            { role: "system", content: finalSystemPrompt },
+            { role: "user", content: userPrompt }
+          ]
         })
       });
 
@@ -110,14 +161,14 @@ async function apiFetch(path, options = {}) {
       }
 
       const data = await response.json();
-      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || "AI থেকে কোনো উত্তর পাওয়া যায়নি।";
+      const replyText = data.choices?.[0]?.message?.content || "AI থেকে কোনো উত্তর পাওয়া যায়নি।";
       
       return {
         reply: replyText,
-        used_search: body.use_search
+        used_search: body.use_search && liveContext.length > 0
       };
     } catch (error) {
-      throw new Error("Gemini AI-তে সমস্যা হয়েছে: " + error.message);
+      throw new Error("EDU 4 U AI-তে সমস্যা হয়েছে: " + error.message);
     }
   } 
   else {
@@ -147,17 +198,6 @@ function renderFileList() {
   }
 }
 renderFileList();
-
-async function refreshFiles() {
-  try {
-    const files = await apiFetch("/api/files");
-    if(files) uploadedFiles = files;
-  } catch (_) {
-    uploadedFiles = [];
-  }
-  renderFileList();
-}
-refreshFiles();
 
 async function uploadFile(file) {
   const formData = new FormData();
@@ -189,29 +229,33 @@ fileListEl.addEventListener("click", async (e) => {
   }
 });
 
+// Sidebar & Keyboard area file inputs
 fileInput.addEventListener("change", () => {
   if (fileInput.files.length) uploadFile(fileInput.files[0]);
   fileInput.value = "";
 });
 
-["dragenter", "dragover"].forEach((evt) =>
-  dropzone.addEventListener(evt, (e) => {
-    e.preventDefault();
-    dropzone.classList.add("dragover");
-  })
-);
-["dragleave", "drop"].forEach((evt) =>
-  dropzone.addEventListener(evt, (e) => {
-    e.preventDefault();
-    dropzone.classList.remove("dragover");
-  })
-);
-dropzone.addEventListener("drop", (e) => {
-  const file = e.dataTransfer.files[0];
-  if (file) uploadFile(file);
+if (composerFileInput) {
+  composerFileInput.addEventListener("change", () => {
+    if (composerFileInput.files.length) uploadFile(composerFileInput.files[0]);
+    composerFileInput.value = "";
+  });
+}
+
+// --- Sidebar Collapse/Expand Toggle ---------------------------------------
+minimizeBtn.addEventListener("click", () => {
+  appLayout.classList.add("sidebar-collapsed");
 });
 
-// --- Research (web search) toggle ---------------------------------------
+sidebarToggle.addEventListener("click", () => {
+  if (appLayout.classList.contains("sidebar-collapsed")) {
+    appLayout.classList.remove("sidebar-collapsed");
+  } else {
+    appLayout.classList.toggle("sidebar-open");
+  }
+});
+
+// --- Research mode toggle ---------------------------------------
 searchToggle.addEventListener("click", () => {
   researchMode = !researchMode;
   searchToggle.setAttribute("aria-checked", String(researchMode));
@@ -231,9 +275,6 @@ resetBtn.addEventListener("click", async () => {
     formatReply("ঠিক আছে, আমরা নতুন করে শুরু করলাম। কী নিয়ে সাহায্য লাগবে?")
   );
 });
-
-// --- Sidebar (mobile) ------------------------------------------------------
-sidebarToggle.addEventListener("click", () => sidebar.classList.toggle("open"));
 
 // --- Chat submit -------------------------------------------------------------
 messageInput.addEventListener("input", () => {
@@ -271,7 +312,7 @@ composer.addEventListener("submit", async (e) => {
 
     thinkingBubble.classList.remove("thinking");
     const searchTag = data.used_search
-      ? `<span class="file-tag">🔎 web research</span>`
+      ? `<span class="file-tag">🔎 Google Search</span>`
       : "";
     thinkingBubble.querySelector(".bubble").innerHTML =
       searchTag + formatReply(data.reply);
@@ -292,7 +333,7 @@ const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecogni
 
 if (!SpeechRecognition) {
   micBtn.disabled = true;
-  micBtn.title = "এই ব্রাউজারে voice input সাপোর্ট করে না (Chrome ব্যবহার করো)";
+  micBtn.title = "এই ব্রাউজারে voice input সাপোর্ট করে না";
 } else {
   const recognition = new SpeechRecognition();
   recognition.continuous = false;
@@ -304,7 +345,6 @@ if (!SpeechRecognition) {
     listening = true;
     micBtn.classList.add("listening");
     composerStatus.textContent = "শুনছি... বলো।";
-    composerStatus.classList.remove("error");
   };
 
   recognition.onresult = (event) => {
@@ -334,3 +374,4 @@ if (!SpeechRecognition) {
     recognition.start();
   });
 }
+  
