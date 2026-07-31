@@ -1,19 +1,19 @@
 /* ---------------------------------------------------------------
-   EDU 4 U AI — design tokens
+   EDU 4 U AI — White / Light Theme
 ------------------------------------------------------------------ */
 :root {
-  --bg: #0d1218;
-  --surface: #161d25;
-  --surface-2: #1e2830;
-  --border: #2a3540;
-  --paper: #f3efe4;
-  --paper-ink: #2a2620;
-  --ink: #eae7df;
-  --muted: #8b98a5;
-  --gold: #f0b429;
-  --gold-soft: rgba(240, 180, 41, 0.14);
-  --violet: #8b85f5;
-  --danger: #e8604c;
+  --bg: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --border: #e2e8f0;
+  --paper: #e2e8f0;
+  --paper-ink: #1e293b;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --gold: #d97706;
+  --gold-soft: rgba(217, 119, 6, 0.1);
+  --violet: #4f46e5;
+  --danger: #dc2626;
 
   --font-display: "Fraunces", "Noto Sans Bengali", serif;
   --font-body: "Manrope", "Noto Sans Bengali", sans-serif;
@@ -85,6 +85,7 @@ button, textarea, select, input {
   flex-direction: column;
   min-width: 0;
   height: 100vh;
+  background: var(--bg);
 }
 
 /* ---------------- Brand ---------------- */
@@ -109,8 +110,8 @@ button, textarea, select, input {
   border-radius: var(--radius-md);
   display: grid;
   place-items: center;
-  background: linear-gradient(155deg, var(--gold), #d99a1c);
-  color: #201400;
+  background: linear-gradient(155deg, #f59e0b, #d97706);
+  color: #ffffff;
   flex-shrink: 0;
 }
 
@@ -120,6 +121,7 @@ button, textarea, select, input {
   font-weight: 600;
   margin: 0;
   letter-spacing: 0.2px;
+  color: var(--ink);
 }
 
 .brand-text p {
@@ -129,7 +131,7 @@ button, textarea, select, input {
 }
 
 .minimize-btn {
-  background: var(--surface-2);
+  background: #ffffff;
   border: 1px solid var(--border);
   color: var(--ink);
   border-radius: var(--radius-sm);
@@ -144,10 +146,11 @@ button, textarea, select, input {
 
 /* ---------------- Sidebar panels ---------------- */
 .panel {
-  background: var(--surface-2);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 
 .panel-head {
@@ -222,7 +225,7 @@ button, textarea, select, input {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--paper);
+  background: var(--surface-2);
   color: var(--paper-ink);
   border-radius: var(--radius-sm);
   padding: 8px 10px;
@@ -284,7 +287,7 @@ button, textarea, select, input {
   height: 26px;
   border-radius: 999px;
   border: none;
-  background: var(--border);
+  background: #cbd5e1;
   position: relative;
   cursor: pointer;
   flex-shrink: 0;
@@ -298,18 +301,18 @@ button, textarea, select, input {
   top: 3px; left: 3px;
   width: 20px; height: 20px;
   border-radius: 50%;
-  background: var(--ink);
+  background: #ffffff;
   transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
 
 .switch[aria-checked="true"] .switch-knob {
   transform: translateX(18px);
-  background: #201400;
 }
 
 /* ---------------- Reset button / footer ---------------- */
 .reset-btn {
-  background: none;
+  background: #ffffff;
   border: 1px solid var(--border);
   color: var(--muted);
   border-radius: var(--radius-md);
@@ -326,7 +329,7 @@ button, textarea, select, input {
   font-size: 11px;
   color: var(--muted);
   text-align: center;
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
 /* ---------------- Sidebar Expand Toggle Button ---------------- */
@@ -335,13 +338,13 @@ button, textarea, select, input {
   position: fixed;
   top: 14px; left: 14px;
   z-index: 20;
-  background: var(--surface-2);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   width: 38px; height: 38px;
   align-items: center; justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 .sidebar-toggle svg { color: var(--ink); }
 
@@ -353,6 +356,7 @@ button, textarea, select, input {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  background: #ffffff;
 }
 
 .msg {
@@ -371,27 +375,29 @@ button, textarea, select, input {
   font-weight: 700;
   font-size: 13px;
   flex-shrink: 0;
-  background: linear-gradient(155deg, var(--gold), #d99a1c);
-  color: #201400;
+  background: linear-gradient(155deg, #f59e0b, #d97706);
+  color: #ffffff;
 }
 
 .msg-user .avatar {
-  background: linear-gradient(155deg, var(--violet), #6a63e0);
+  background: linear-gradient(155deg, var(--violet), #3730a3);
   color: #fff;
 }
 
 .bubble {
-  background: var(--surface-2);
+  background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 12px 16px;
   font-size: 14.5px;
   line-height: 1.65;
+  color: var(--ink);
 }
 
 .msg-user .bubble {
-  background: #262047;
-  border-color: #3a3170;
+  background: #4f46e5;
+  border-color: #4338ca;
+  color: #ffffff;
 }
 
 .bubble p { margin: 0 0 8px; }
@@ -408,10 +414,11 @@ button, textarea, select, input {
   font-size: 11.5px;
   font-family: var(--font-mono);
   margin-right: 6px;
+  font-weight: 600;
 }
 
-.bubble.error { border-color: var(--danger); }
-.bubble.error p { color: #ffb3a6; }
+.bubble.error { border-color: var(--danger); background: #fef2f2; }
+.bubble.error p { color: var(--danger); }
 
 /* thinking indicator */
 .thinking .bubble {
@@ -440,21 +447,24 @@ button, textarea, select, input {
 .composer {
   border-top: 1px solid var(--border);
   padding: 14px 12% 18px;
-  background: var(--bg);
+  background: #ffffff;
 }
 
 .composer-inner {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--surface-2);
+  background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 8px 12px;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.composer-inner:focus-within { border-color: var(--gold); }
+.composer-inner:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
 
 /* Attach icon in composer */
 .attach-btn {
@@ -466,7 +476,7 @@ button, textarea, select, input {
   border-radius: 50%;
   transition: color 0.2s, background 0.2s;
 }
-.attach-btn:hover { color: var(--gold); background: var(--surface); }
+.attach-btn:hover { color: var(--gold); background: #e2e8f0; }
 
 #messageInput {
   flex: 1;
@@ -478,17 +488,19 @@ button, textarea, select, input {
   line-height: 1.5;
   max-height: 140px;
   padding: 6px 0;
+  color: var(--ink);
 }
 
 #messageInput::placeholder { color: var(--muted); }
 
 #voiceLang {
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 6px 6px;
   font-size: 12px;
   cursor: pointer;
+  color: var(--ink);
 }
 
 .mic-btn, .send-btn {
@@ -501,17 +513,17 @@ button, textarea, select, input {
   transition: background 0.2s ease, transform 0.15s ease;
 }
 
-.mic-btn { background: var(--surface); color: var(--ink); }
-.mic-btn:hover { background: var(--border); }
+.mic-btn { background: #ffffff; border: 1px solid var(--border); color: var(--ink); }
+.mic-btn:hover { background: var(--surface-2); }
 .mic-btn svg, .send-btn svg { width: 17px; height: 17px; }
 
 .mic-btn.listening {
   background: var(--gold);
-  color: #201400;
+  color: #ffffff;
   animation: pulse 1.2s ease-in-out infinite;
 }
 
-.send-btn { background: var(--gold); color: #201400; }
+.send-btn { background: var(--gold); color: #ffffff; }
 .send-btn:hover { transform: scale(1.05); }
 .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
@@ -532,6 +544,7 @@ button, textarea, select, input {
     inset: 0 20% 0 0;
     z-index: 15;
     transform: translateX(-100%);
+    box-shadow: 4px 0 16px rgba(0,0,0,0.1);
   }
   .app.sidebar-open .sidebar { transform: translateX(0); }
   .sidebar-toggle { display: flex !important; }
