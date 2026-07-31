@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------
-// EDU 4 U — frontend logic (Groq AI + Live Web Search Integrated)
+// EDU 4 U — Frontend Logic (Friendly AI + Image Paste + Search)
 // ---------------------------------------------------------------
 
 const GROQ_API_KEY = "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";
@@ -21,7 +21,6 @@ const composer = el("composer");
 const messageInput = el("messageInput");
 const sendBtn = el("sendBtn");
 const micBtn = el("micBtn");
-const voiceLang = el("voiceLang");
 const composerStatus = el("composerStatus");
 const dropzone = el("dropzone");
 const fileInput = el("fileInput");
@@ -100,7 +99,7 @@ async function fetchLiveSearch(query) {
 }
 
 // ---------------------------------------------------------------
-// API FETCH (Groq Cloud AI + Google Search)
+// API FETCH (Groq Cloud AI + Friendly & Smart Instructions)
 // ---------------------------------------------------------------
 async function apiFetch(path, options = {}) {
   if (path === "/api/files") {
@@ -108,7 +107,7 @@ async function apiFetch(path, options = {}) {
   } 
   else if (path === "/api/upload") {
     const file = options.body.get("file");
-    if (!file) throw new Error("কোনো ফাইল পাওয়া যায়নি!");
+    if (!file) throw new Error("No file found!");
     return {
       id: crypto.randomUUID(),
       name: file.name,
@@ -128,16 +127,23 @@ async function apiFetch(path, options = {}) {
     try {
       let liveContext = "";
       
-      // If research mode is ON, search Web/Google
+      // Search Web/Google if Research Mode is enabled
       if (body.use_search) {
         liveContext = await fetchLiveSearch(userMsg);
       }
 
-      let finalSystemPrompt = "তুমি EDU 4 U নামক একটি স্মার্ট পড়াশোনার সহযোগী। শিক্ষার্থীদের প্রশ্নের উত্তর স্পষ্ট, নির্ভুল ও সংক্ষেপে বাংলায় দেবে।";
+      // Friendly and accurate system instructions
+      let finalSystemPrompt = `You are EDU 4 U, a warm, friendly, encouraging, and smart AI study companion. 
+      Guidelines for your answers:
+      1. Be warm, supportive, and conversational in English.
+      2. Break down complex topics into simple, step-by-step explanations.
+      3. Double-check your reasoning to ensure high accuracy.
+      4. Use formatting like bullet points and bold text to make answers easy to read.`;
+
       let userPrompt = userMsg;
 
       if (liveContext) {
-        userPrompt = `[লাইভ Google/Web সার্চ তথ্য]:\n${liveContext}\n\n[শিক্ষার্থীর প্রশ্ন]: ${userMsg}\nউপরের সার্চের তথ্য বিশ্লেষণ করে প্রশ্নের একদম সঠিক ও আপডেট উত্তর বাংলায় দাও।`;
+        userPrompt = `[Web Search Information]:\n${liveContext}\n\n[Student Question]: ${userMsg}\nCarefully analyze the context above and provide a clear, accurate, and friendly step-by-step answer in English.`;
       }
 
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -161,14 +167,14 @@ async function apiFetch(path, options = {}) {
       }
 
       const data = await response.json();
-      const replyText = data.choices?.[0]?.message?.content || "AI থেকে কোনো উত্তর পাওয়া যায়নি।";
+      const replyText = data.choices?.[0]?.message?.content || "Sorry, I couldn't process that. Could you try asking again?";
       
       return {
         reply: replyText,
         used_search: body.use_search && liveContext.length > 0
       };
     } catch (error) {
-      throw new Error("EDU 4 U AI-তে সমস্যা হয়েছে: " + error.message);
+      throw new Error("EDU 4 U AI Error: " + error.message);
     }
   } 
   else {
@@ -180,7 +186,7 @@ async function apiFetch(path, options = {}) {
 function renderFileList() {
   fileListEl.innerHTML = "";
   if (uploadedFiles.length === 0) {
-    fileListEl.innerHTML = `<li class="file-list-empty">এখনো কোনো ফাইল আপলোড করা হয়নি।</li>`;
+    fileListEl.innerHTML = `<li class="file-list-empty">No files uploaded yet.</li>`;
     return;
   }
   for (const f of uploadedFiles) {
@@ -202,13 +208,13 @@ renderFileList();
 async function uploadFile(file) {
   const formData = new FormData();
   formData.append("file", file);
-  composerStatus.textContent = `আপলোড হচ্ছে: ${file.name}...`;
+  composerStatus.textContent = `Uploading: ${file.name}...`;
   composerStatus.classList.remove("error");
   try {
     const info = await apiFetch("/api/upload", { method: "POST", body: formData });
     uploadedFiles.push(info);
     renderFileList();
-    composerStatus.textContent = `✓ ${file.name} যোগ করা হয়েছে!`;
+    composerStatus.textContent = `✓ ${file.name} uploaded successfully!`;
   } catch (e) {
     composerStatus.textContent = e.message;
     composerStatus.classList.add("error");
@@ -226,6 +232,22 @@ fileListEl.addEventListener("click", async (e) => {
   } catch (e) {
     composerStatus.textContent = e.message;
     composerStatus.classList.add("error");
+  }
+});
+
+// --- Clipboard Image Paste Support (Ctrl + V) ---
+document.addEventListener("paste", (e) => {
+  const items = (e.clipboardData || e.originalEvent.clipboardData)?.items;
+  if (!items) return;
+
+  for (const item of items) {
+    if (item.type.indexOf("image") === 0) {
+      const blob = item.getAsFile();
+      if (blob) {
+        const file = new File([blob], `pasted-image-${Date.now()}.png`, { type: blob.type });
+        uploadFile(file);
+      }
+    }
   }
 });
 
@@ -263,7 +285,7 @@ searchToggle.addEventListener("click", () => {
 
 // --- Reset session -------------------------------------------------------
 resetBtn.addEventListener("click", async () => {
-  if (!confirm("সব ফাইল আর চ্যাট history মুছে নতুন করে শুরু করবে — নিশ্চিত?")) return;
+  if (!confirm("Are you sure you want to clear all files and chat history to start fresh?")) return;
   try {
     await apiFetch("/api/session", { method: "DELETE" });
   } catch (_) {}
@@ -272,7 +294,7 @@ resetBtn.addEventListener("click", async () => {
   messagesEl.innerHTML = "";
   addMessage(
     "ai",
-    formatReply("ঠিক আছে, আমরা নতুন করে শুরু করলাম। কী নিয়ে সাহায্য লাগবে?")
+    formatReply("Hello! Chat history cleared. How can I assist you with your studies today?")
   );
 });
 
@@ -301,7 +323,7 @@ composer.addEventListener("submit", async (e) => {
   composerStatus.textContent = "";
   composerStatus.classList.remove("error");
 
-  const thinkingBubble = addMessage("ai", "…", { thinking: true });
+  const thinkingBubble = addMessage("ai", "Thinking...", { thinking: true });
 
   try {
     const data = await apiFetch("/api/chat", {
@@ -333,7 +355,7 @@ const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecogni
 
 if (!SpeechRecognition) {
   micBtn.disabled = true;
-  micBtn.title = "এই ব্রাউজারে voice input সাপোর্ট করে না";
+  micBtn.title = "Voice input is not supported in this browser";
 } else {
   const recognition = new SpeechRecognition();
   recognition.continuous = false;
@@ -344,7 +366,7 @@ if (!SpeechRecognition) {
   recognition.onstart = () => {
     listening = true;
     micBtn.classList.add("listening");
-    composerStatus.textContent = "শুনছি... বলো।";
+    composerStatus.textContent = "Listening... Speak now.";
   };
 
   recognition.onresult = (event) => {
@@ -362,7 +384,7 @@ if (!SpeechRecognition) {
   recognition.onend = () => {
     listening = false;
     micBtn.classList.remove("listening");
-    if (composerStatus.textContent === "শুনছি... বলো।") composerStatus.textContent = "";
+    if (composerStatus.textContent === "Listening... Speak now.") composerStatus.textContent = "";
   };
 
   micBtn.addEventListener("click", () => {
@@ -370,7 +392,7 @@ if (!SpeechRecognition) {
       recognition.stop();
       return;
     }
-    recognition.lang = voiceLang.value;
+    recognition.lang = "en-US";
     recognition.start();
   });
 }
