@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------
-// EDU 4 U — Frontend Logic (Friendly AI + Image Paste + Search)
+// EDU 4 U — Frontend Logic (English UI + Image Paste Support)
 // ---------------------------------------------------------------
 
 const GROQ_API_KEY = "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";
@@ -99,7 +99,7 @@ async function fetchLiveSearch(query) {
 }
 
 // ---------------------------------------------------------------
-// API FETCH (Groq Cloud AI + Friendly & Smart Instructions)
+// API FETCH (Groq Cloud AI + English System Instructions)
 // ---------------------------------------------------------------
 async function apiFetch(path, options = {}) {
   if (path === "/api/files") {
@@ -127,23 +127,16 @@ async function apiFetch(path, options = {}) {
     try {
       let liveContext = "";
       
-      // Search Web/Google if Research Mode is enabled
+      // If research mode is ON, search Web/Google
       if (body.use_search) {
         liveContext = await fetchLiveSearch(userMsg);
       }
 
-      // Friendly and accurate system instructions
-      let finalSystemPrompt = `You are EDU 4 U, a warm, friendly, encouraging, and smart AI study companion. 
-      Guidelines for your answers:
-      1. Be warm, supportive, and conversational in English.
-      2. Break down complex topics into simple, step-by-step explanations.
-      3. Double-check your reasoning to ensure high accuracy.
-      4. Use formatting like bullet points and bold text to make answers easy to read.`;
-
+      let finalSystemPrompt = "You are EDU 4 U, a smart AI study companion. Answer students' questions clearly, accurately, and comprehensively in English.";
       let userPrompt = userMsg;
 
       if (liveContext) {
-        userPrompt = `[Web Search Information]:\n${liveContext}\n\n[Student Question]: ${userMsg}\nCarefully analyze the context above and provide a clear, accurate, and friendly step-by-step answer in English.`;
+        userPrompt = `[Live Google/Web Search Results]:\n${liveContext}\n\n[Student Question]: ${userMsg}\nAnalyze the search context above and provide an accurate response in English.`;
       }
 
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -167,7 +160,7 @@ async function apiFetch(path, options = {}) {
       }
 
       const data = await response.json();
-      const replyText = data.choices?.[0]?.message?.content || "Sorry, I couldn't process that. Could you try asking again?";
+      const replyText = data.choices?.[0]?.message?.content || "No response received from AI.";
       
       return {
         reply: replyText,
@@ -214,7 +207,7 @@ async function uploadFile(file) {
     const info = await apiFetch("/api/upload", { method: "POST", body: formData });
     uploadedFiles.push(info);
     renderFileList();
-    composerStatus.textContent = `✓ ${file.name} uploaded successfully!`;
+    composerStatus.textContent = `✓ ${file.name} added!`;
   } catch (e) {
     composerStatus.textContent = e.message;
     composerStatus.classList.add("error");
@@ -235,7 +228,7 @@ fileListEl.addEventListener("click", async (e) => {
   }
 });
 
-// --- Clipboard Image Paste Support (Ctrl + V) ---
+// --- Clipboard Image Paste Support ---
 document.addEventListener("paste", (e) => {
   const items = (e.clipboardData || e.originalEvent.clipboardData)?.items;
   if (!items) return;
@@ -294,7 +287,7 @@ resetBtn.addEventListener("click", async () => {
   messagesEl.innerHTML = "";
   addMessage(
     "ai",
-    formatReply("Hello! Chat history cleared. How can I assist you with your studies today?")
+    formatReply("Session reset! How can I help you today?")
   );
 });
 
@@ -323,7 +316,7 @@ composer.addEventListener("submit", async (e) => {
   composerStatus.textContent = "";
   composerStatus.classList.remove("error");
 
-  const thinkingBubble = addMessage("ai", "Thinking...", { thinking: true });
+  const thinkingBubble = addMessage("ai", "…", { thinking: true });
 
   try {
     const data = await apiFetch("/api/chat", {
@@ -396,4 +389,3 @@ if (!SpeechRecognition) {
     recognition.start();
   });
 }
-  
