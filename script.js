@@ -1,19 +1,14 @@
 // ---------------------------------------------------------------
-// Shikkha AI — frontend logic
-// No build step, no framework — plain JS so it's easy to read,
-// fork, and extend on GitHub.
+// Edu 4 U AI — frontend logic (Gemini API Integrated)
 // ---------------------------------------------------------------
 
-const API_BASE = ""; // same-origin (FastAPI serves this file too)
+const GEMINI_API_KEY = "AQ.Ab8RN6I2HZSfZHeNFfV_oXFhdkv0DEnE2tjf3V6FwgyHpro2qA";
 
-// --- Session id: persists in this browser so uploaded files / chat
-// history survive a page refresh, but two visitors never see each
-// other's data.
 const SESSION_ID = (() => {
-  let id = localStorage.getItem("shikkha_session_id");
+  let id = localStorage.getItem("edu4u_session_id");
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem("shikkha_session_id", id);
+    localStorage.setItem("edu4u_session_id", id);
   }
   return id;
 })();
@@ -45,8 +40,6 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-// Very small formatter: escapes HTML first (safety), then re-enables
-// **bold**, line breaks, and bullet lines so answers look tidy.
 function formatReply(text) {
   let safe = escapeHtml(text);
   safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
@@ -63,7 +56,7 @@ function addMessage(role, html, { thinking = false } = {}) {
   const wrap = document.createElement("div");
   wrap.className = `msg msg-${role}` + (thinking ? " thinking" : "");
   wrap.innerHTML = `
-    <div class="avatar">${role === "user" ? "তু" : "শি"}</div>
+    <div class="avatar">${role === "user" ? "U" : "E"}</div>
     <div class="bubble">${html}</div>
   `;
   messagesEl.appendChild(wrap);
@@ -71,22 +64,65 @@ function addMessage(role, html, { thinking = false } = {}) {
   return wrap;
 }
 
+// ---------------------------------------------------------------
+// API FETCH (Gemini AI কানেক্ট করা হয়েছে)
+// ---------------------------------------------------------------
 async function apiFetch(path, options = {}) {
-  const resp = await fetch(API_BASE + path, {
-    ...options,
-    headers: {
-      "X-Session-Id": SESSION_ID,
-      ...(options.headers || {}),
-    },
-  });
-  if (!resp.ok) {
-    let detail = "Something went wrong.";
+  if (path === "/api/files") {
+    return [...uploadedFiles];
+  } 
+  else if (path === "/api/upload") {
+    const file = options.body.get("file");
+    if (!file) throw new Error("কোনো ফাইল পাওয়া যায়নি!");
+    return {
+      id: crypto.randomUUID(),
+      name: file.name,
+      size_kb: Math.round(file.size / 1024) || 1
+    };
+  } 
+  else if (path.startsWith("/api/files/")) {
+    return { success: true };
+  } 
+  else if (path === "/api/session") {
+    return { success: true };
+  } 
+  // Gemini AI Integration
+  else if (path === "/api/chat") {
+    const body = JSON.parse(options.body);
+    const userMsg = body.message;
+    
     try {
-      detail = (await resp.json()).detail || detail;
-    } catch (_) {}
-    throw new Error(detail);
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{ text: userMsg }]
+          }]
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error?.message || `API Error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || "AI থেকে কোনো উত্তর পাওয়া যায়নি।";
+      
+      return {
+        reply: replyText,
+        used_search: body.use_search
+      };
+    } catch (error) {
+      throw new Error("Gemini AI-তে সমস্যা হয়েছে: " + error.message);
+    }
+  } 
+  else {
+    throw new Error("API Not Found");
   }
-  return resp.json();
 }
 
 // --- File upload -------------------------------------------------------------
@@ -114,7 +150,8 @@ renderFileList();
 
 async function refreshFiles() {
   try {
-    uploadedFiles = await apiFetch("/api/files");
+    const files = await apiFetch("/api/files");
+    if(files) uploadedFiles = files;
   } catch (_) {
     uploadedFiles = [];
   }
@@ -131,7 +168,7 @@ async function uploadFile(file) {
     const info = await apiFetch("/api/upload", { method: "POST", body: formData });
     uploadedFiles.push(info);
     renderFileList();
-    composerStatus.textContent = `✓ ${file.name} পড়া হয়েছে — এখন এটা নিয়ে প্রশ্ন করতে পারো।`;
+    composerStatus.textContent = `✓ ${file.name} যোগ করা হয়েছে!`;
   } catch (e) {
     composerStatus.textContent = e.message;
     composerStatus.classList.add("error");
@@ -241,7 +278,7 @@ composer.addEventListener("submit", async (e) => {
   } catch (err) {
     thinkingBubble.classList.remove("thinking");
     thinkingBubble.querySelector(".bubble").classList.add("error");
-    thinkingBubble.querySelector(".bubble").innerHTML = `<p>⚠ ${escapeHtml(
+    thinkingBubble.querySelector(".bubble").innerHTML = `<p>⚠ Error: ${escapeHtml(
       err.message
     )}</p>`;
   } finally {
@@ -250,9 +287,8 @@ composer.addEventListener("submit", async (e) => {
   }
 });
 
-// --- Voice input (Web Speech API — free, runs entirely in-browser) --------
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+// --- Voice input (Web Speech API) --------
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (!SpeechRecognition) {
   micBtn.disabled = true;
